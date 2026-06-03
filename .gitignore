@@ -1,0 +1,10 @@
+build/
+__pycache__/
+*.pyc
+*.nro
+*.elf
+*.nacp
+*.map
+*.lst
+.tmp_pypi/
+tools/quark_login_qr.svg
