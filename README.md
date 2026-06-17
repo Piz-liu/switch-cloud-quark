@@ -6,7 +6,7 @@
 
 ## 已实现
 
-- 读取 `SD:/switch/quark-drive/config.ini`
+- 读取 `SD:/config/quark-drive/config.ini`
 - `cookie=` 为空时自动显示扫码登录二维码
 - 扫码成功后自动保存 Cookie 到配置文件
 - 连接夸克网盘 PC Web 接口
@@ -34,21 +34,23 @@
 
 ```text
 sdcard/switch/quark-drive-switch.nro -> SD:/switch/quark-drive-switch.nro
-sdcard/switch/quark-drive/config.ini -> SD:/switch/quark-drive/config.ini
+sdcard/config/quark-drive/config.ini -> SD:/config/quark-drive/config.ini
 ```
 
 最终建议结构：
 
 ```text
 SD:/switch/quark-drive-switch.nro
-SD:/switch/quark-drive/config.ini
-SD:/switch/quark-drive/downloads/
+SD:/config/quark-drive/config.ini
+SD:/quark-drive/downloads/
 ```
+
+不要把配置目录放在 `SD:/switch/` 下面，否则相册里的 hbmenu 会把它当成一个普通条目显示出来。`SD:/switch/` 里建议只放 `.nro`。
 
 ## 扫码登录
 
 1. 确保 Switch 已联网。
-2. 保持 `SD:/switch/quark-drive/config.ini` 里的 `cookie=` 为空。
+2. 保持 `SD:/config/quark-drive/config.ini` 里的 `cookie=` 为空。
 3. 启动 `quark-drive-switch.nro`。
 4. 用夸克 App 扫描屏幕上的二维码，并在手机上确认。
 5. 成功后程序会自动保存 Cookie 并进入网盘文件列表。
@@ -63,7 +65,7 @@ SD:/switch/quark-drive/downloads/
 python tools\pc_quark_test.py
 ```
 
-脚本会在 `tools/quark_login_qr.svg` 生成二维码并自动用浏览器打开。用夸克 App 扫码确认后，脚本会保存 Cookie 到示例 `sdcard/switch/quark-drive/config.ini`，并列出根目录前几项。
+脚本会在 `tools/quark_login_qr.svg` 生成二维码并自动用浏览器打开。用夸克 App 扫码确认后，脚本会保存 Cookie 到示例 `sdcard/config/quark-drive/config.ini`，并列出根目录前几项。
 
 如果只想测试但不写配置：
 
@@ -89,7 +91,7 @@ Ryujinx 里如果看到 `QR Login failed` / `Couldn't resolve host name`，说�
 3. 进入 Network/网络 面板，刷新页面。
 4. 找到请求域名为 `drive-pc.quark.cn` 或 `pan.quark.cn` 的请求。
 5. 在 Request Headers/请求头 中复制完整的 `Cookie` 值。
-6. 粘贴到 `SD:/switch/quark-drive/config.ini` 的 `cookie=` 后面。
+6. 粘贴到 `SD:/config/quark-drive/config.ini` 的 `cookie=` 后面。
 
 注意：Cookie 相当于账号会话凭证，任何拿到这个值的人都可能访问你的网盘。不要分享配置文件。
 
@@ -99,7 +101,7 @@ Ryujinx 里如果看到 `QR Login failed` / `Couldn't resolve host name`，说�
 cookie=
 qr_timeout=300
 root_fid=0
-download_dir=sdmc:/switch/quark-drive/downloads
+download_dir=sdmc:/quark-drive/downloads
 tls_verify=false
 api_base=https://drive-pc.quark.cn/1/clouddrive
 ```

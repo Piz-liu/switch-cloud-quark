@@ -15,7 +15,7 @@ from qrcodegen import QrCode
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG_PATH = ROOT / "sdcard" / "switch" / "quark-drive" / "config.ini"
+CONFIG_PATH = ROOT / "sdcard" / "config" / "quark-drive" / "config.ini"
 QR_PATH = ROOT / "tools" / "quark_login_qr.svg"
 
 UA = (

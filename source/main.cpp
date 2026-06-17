@@ -23,9 +23,11 @@
 
 namespace {
 
-constexpr const char* kConfigPath = "sdmc:/switch/quark-drive/config.ini";
-constexpr const char* kLastErrorPath = "sdmc:/switch/quark-drive/last_error.txt";
-constexpr const char* kDefaultDownloadDir = "sdmc:/switch/quark-drive/downloads";
+constexpr const char* kConfigDir = "sdmc:/config/quark-drive";
+constexpr const char* kConfigPath = "sdmc:/config/quark-drive/config.ini";
+constexpr const char* kLastErrorPath = "sdmc:/config/quark-drive/last_error.txt";
+constexpr const char* kLegacyConfigPath = "sdmc:/switch/quark-drive/config.ini";
+constexpr const char* kDefaultDownloadDir = "sdmc:/quark-drive/downloads";
 constexpr const char* kBrowserUserAgent =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/124.0 Safari/537.36";
@@ -161,6 +163,8 @@ bool path_exists(const std::string& path) {
     return stat(path.c_str(), &st) == 0;
 }
 
+bool save_config(const Config& cfg, std::string& error);
+
 bool make_dir_recursive(std::string path) {
     if (path.empty()) {
         return false;
@@ -187,8 +191,13 @@ bool make_dir_recursive(std::string path) {
 
 bool load_config(Config& cfg, std::string& error) {
     std::string text = read_file_text(kConfigPath);
+    bool loaded_legacy = false;
     if (text.empty()) {
-        error = "缺少配置文件：sdmc:/switch/quark-drive/config.ini";
+        text = read_file_text(kLegacyConfigPath);
+        loaded_legacy = !text.empty();
+    }
+    if (text.empty()) {
+        error = "缺少配置文件：" + std::string(kConfigPath);
         return false;
     }
 
@@ -236,11 +245,16 @@ bool load_config(Config& cfg, std::string& error) {
         cfg.api_base.pop_back();
     }
 
+    if (loaded_legacy) {
+        std::string save_error;
+        save_config(cfg, save_error);
+    }
+
     return true;
 }
 
 bool save_config(const Config& cfg, std::string& error) {
-    make_dir_recursive("sdmc:/switch/quark-drive");
+    make_dir_recursive(kConfigDir);
     std::string text;
     text += "# cookie 为空时会在 Switch 上扫码登录。\n";
     text += "# 请保管好本文件，Cookie 等同于账号会话凭证。\n";
@@ -252,7 +266,7 @@ bool save_config(const Config& cfg, std::string& error) {
     text += "api_base=" + (cfg.api_base.empty() ? std::string("https://drive-pc.quark.cn/1/clouddrive") : cfg.api_base) + "\n";
 
     if (!write_file_text(kConfigPath, text)) {
-        error = "无法写入 sdmc:/switch/quark-drive/config.ini";
+        error = "无法写入 " + std::string(kConfigPath);
         return false;
     }
     return true;
@@ -262,14 +276,17 @@ void write_default_config_if_missing() {
     if (path_exists(kConfigPath)) {
         return;
     }
-    make_dir_recursive("sdmc:/switch/quark-drive");
+    if (path_exists(kLegacyConfigPath)) {
+        return;
+    }
+    make_dir_recursive(kConfigDir);
     const char* sample =
         "# cookie 为空时会在 Switch 上扫码登录。\n"
         "# 如需手动登录，可把夸克网页 Cookie 粘贴到 cookie= 后面。\n"
         "cookie=\n"
         "qr_timeout=300\n"
         "root_fid=0\n"
-        "download_dir=sdmc:/switch/quark-drive/downloads\n"
+        "download_dir=sdmc:/quark-drive/downloads\n"
         "tls_verify=false\n"
         "api_base=https://drive-pc.quark.cn/1/clouddrive\n";
     write_file_text(kConfigPath, sample);
@@ -2107,8 +2124,8 @@ bool edit_download_dir(Config& cfg, std::string& status) {
     swkbdConfigMakePresetDefault(&keyboard);
     swkbdConfigSetType(&keyboard, SwkbdType_QWERTY);
     swkbdConfigSetHeaderText(&keyboard, "设置下载目录");
-    swkbdConfigSetSubText(&keyboard, "请输入 SD 卡路径，例如 sdmc:/switch/quark-drive/downloads");
-    swkbdConfigSetGuideText(&keyboard, "sdmc:/switch/quark-drive/downloads");
+    swkbdConfigSetSubText(&keyboard, "请输入 SD 卡路径，例如 sdmc:/quark-drive/downloads");
+    swkbdConfigSetGuideText(&keyboard, "sdmc:/quark-drive/downloads");
     swkbdConfigSetOkButtonText(&keyboard, "保存");
     swkbdConfigSetInitialText(&keyboard, cfg.download_dir.c_str());
     swkbdConfigSetStringLenMax(&keyboard, 240);
@@ -2181,7 +2198,7 @@ int main(int, char**) {
     std::string error;
     if (!load_config(cfg, error)) {
         render_message("需要配置",
-            error + "\n\n请编辑 sdmc:/switch/quark-drive/config.ini，或保持 cookie= 为空后扫码登录。");
+            error + "\n\n请编辑 " + std::string(kConfigPath) + "，或保持 cookie= 为空后扫码登录。");
         wait_for_exit(pad);
         curl_global_cleanup();
         socketExit();
@@ -2329,10 +2346,10 @@ int main(int, char**) {
                         status = "已保存：" + target;
                     } else {
                         std::string detail = "文件：" + item.name + "\n目标：" + target + "\n错误：" + dl_error + "\n";
-                        make_dir_recursive("sdmc:/switch/quark-drive");
+                        make_dir_recursive(kConfigDir);
                         write_file_text(kLastErrorPath, detail);
                         status = utf8_prefix(compact_line("下载失败：" + dl_error), 150) +
-                            "  详情：sdmc:/switch/quark-drive/last_error.txt";
+                            "  详情：" + std::string(kLastErrorPath);
                     }
                 }
             }
